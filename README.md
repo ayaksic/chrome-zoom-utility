@@ -4,10 +4,11 @@ A local Chrome Manifest V3 extension for macOS. It applies page zoom to each tab
 
 ## Install and set up
 
-1. In Chrome, open `chrome://extensions` and turn on **Developer mode**.
-2. Click **Load unpacked** and select the [extension](./extension) folder in this project.
-3. Move a Chrome window onto the display you want to configure. Open **Monitor Zoom** from Chrome’s Extensions menu, enter the desired percentage, and click **Save**.
-4. Repeat on each display you want to configure.
+1. [Download Monitor Zoom v0.1.0 (ZIP)](https://github.com/ayaksic/chrome-zoom-utility/releases/download/v0.1.0/monitor-zoom-v0.1.0.zip) and extract it.
+2. In Chrome, open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and select the extracted folder that contains `manifest.json`.
+4. Move a Chrome window onto the display you want to configure. Open **Monitor Zoom** from Chrome’s Extensions menu, enter the desired percentage, and click **Save**.
+5. Repeat on each display you want to configure.
 
 Settings are saved locally by the display ID Chrome reports. The popup shows that ID when Chrome leaves the display name blank. If Chrome assigns a different ID after a connection change, save the setting for that display again.
 
