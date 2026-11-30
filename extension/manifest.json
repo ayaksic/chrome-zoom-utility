@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Monitor Zoom",
+  "description": "Set Chrome page zoom independently for each display.",
+  "version": "0.1.0",
+  "minimum_chrome_version": "120",
+  "permissions": ["system.display", "storage"],
+  "background": {
+    "service_worker": "background.mjs",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Monitor Zoom",
+    "default_popup": "settings.html"
+  }
+}

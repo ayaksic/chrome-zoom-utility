@@ -1,0 +1,38 @@
+:root {
+  color-scheme: light dark;
+  font: 14px system-ui, sans-serif;
+}
+
+body { margin: 0; }
+[hidden] { display: none !important; }
+
+main, form {
+  display: grid;
+  gap: 8px;
+}
+
+main {
+  padding: 14px;
+  min-width: 216px;
+}
+
+h1, p { margin: 0; }
+h1 { font-size: 1.15rem; }
+#display, #status { overflow-wrap: anywhere; }
+
+.controls, .percent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.controls { justify-content: space-between; }
+
+button, input {
+  box-sizing: border-box;
+  font: inherit;
+  min-height: 30px;
+}
+
+input { width: 5.5rem; }
+button { padding: 2px 14px; }

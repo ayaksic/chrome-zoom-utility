@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Monitor Zoom</title>
+  <link rel="stylesheet" href="settings.css">
+  <script type="module" src="settings.mjs"></script>
+</head>
+<body>
+  <main>
+    <h1>Monitor Zoom</h1>
+    <p id="display">Detecting this window’s display…</p>
+    <form id="form" hidden>
+      <label for="zoom">Page zoom</label>
+      <div class="controls">
+        <div class="percent">
+          <input id="zoom" aria-describedby="unit" type="number" min="25" max="500" step="1" required>
+          <span id="unit" aria-label="percent">%</span>
+        </div>
+        <button>Save</button>
+      </div>
+    </form>
+    <p id="status" role="status" hidden></p>
+  </main>
+</body>
+</html>
