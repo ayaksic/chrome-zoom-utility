@@ -1,6 +1,8 @@
 # Monitor Zoom
 
-A local Chrome Manifest V3 extension for macOS. It applies page zoom to each tab individually using the display that contains the largest share of its window.
+I built Monitor Zoom because I wanted Chrome to use different zoom levels on different monitors. Chrome normally remembers zoom settings by website, which means changing the zoom on one display can affect the same website on another.
+
+Monitor Zoom lets you set a zoom level for each display and automatically adjusts individual tabs as you move windows between monitors.
 
 ## Install and set up
 
