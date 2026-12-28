@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { baselineForDisplay, displayForWindow, zoomKey } from "../extension/displays.mjs";
+import { baselineForDisplay, displayForWindow, namedDisplays, zoomKey } from "../extension/displays.mjs";
 
 const fourK = {
   id: "3", name: "", isPrimary: true, bounds: { left: 0, top: 0, width: 1920, height: 1080 },
@@ -25,7 +25,7 @@ test("uses display ID settings even when displays share the same logical resolut
   const settings = { [zoomKey(hd.id)]: 125 };
   assert.equal(baselineForDisplay(hd, settings), 1.25);
   assert.equal(baselineForDisplay(fourK, settings), 1);
-  assert.equal(baselineForDisplay({ ...hd, id: "2" }, {}), 1.25);
+  assert.equal(baselineForDisplay({ ...hd, id: "2" }, {}), 1);
   assert.equal(baselineForDisplay({ ...hd, id: "2", name: "DELL S2722QC" }, {}), 1);
   assert.equal(baselineForDisplay({ ...hd, id: "9", name: "DELL E2726HS" }, settings), 1.25);
   assert.equal(baselineForDisplay(hd, { [zoomKey(hd.id)]: 501 }), 1);
@@ -64,7 +64,7 @@ function chromeFixture() {
   const fixture = {
     displays: [fourK, hd],
     system: { display: { onDisplayChanged: event(), getInfo: async () => fixture.displays } },
-    runtime: { onInstalled: event(), onStartup: event() },
+    runtime: { onMessage: event(), onInstalled: event(), onStartup: event() },
     storage: { local: storage(), session: storage(), onChanged: event() },
     windows: {
       onCreated: event(), onBoundsChanged: event(), onFocusChanged: event(),
@@ -189,4 +189,54 @@ test("worker keeps zoom isolated through startup, navigation, suspension, moveme
   await settle();
   assert.equal((await chrome.storage.session.get("tabZoom:21"))["tabZoom:21"], undefined);
   assert.equal(chrome.originWrites, 0);
+});
+
+test("model labels ignore numeric preferences and reject ambiguous screens", () => {
+  const a = { ...fourK.bounds, label: "DELL S2722QC", isPrimary: true };
+  const b = { ...hd.bounds, label: "DELL E2726HS" };
+  const settings = { [zoomKey("2")]: 125, [zoomKey("3")]: 100 };
+  for (const screens of [[a, b], [b, a]]) {
+    const displays = namedDisplays(screens);
+    const main = displayForWindow(windowOn(1, 10), displays);
+    const other = displayForWindow(windowOn(2, -1400), displays);
+    assert.equal(baselineForDisplay(main, settings), 1);
+    assert.equal(baselineForDisplay(other, settings), 1.25);
+    assert.equal(baselineForDisplay(other, { [zoomKey(other.id)]: 135 }), 1.35);
+  }
+  assert.deepEqual(namedDisplays([a, { ...b, label: a.label }, { label: " " }]), []);
+});
+
+test("model mode survives ID swaps, permission loss and offscreen recreation", async () => {
+  const chrome = globalThis.chrome = chromeFixture();
+  let open = false, creates = 0, allowed = true;
+  chrome.offscreen = {
+    hasDocument: async () => open,
+    createDocument: async () => { creates++; open = true; },
+  };
+  chrome.runtime.sendMessage = async () => allowed ? { displays: namedDisplays([
+    { ...fourK.bounds, label: "DELL S2722QC" }, { ...hd.bounds, label: "DELL E2726HS" },
+  ]) } : { error: "permission", displays: [] };
+  await chrome.storage.local.set({ useMonitorNames: true, [zoomKey("3")]: 150 });
+  await import("../extension/background.mjs?models");
+  chrome.runtime.onStartup.emit();
+  await settle();
+  assert.deepEqual([chrome.tab(10).zoom, chrome.tab(20).zoom], [1, 1.25]);
+  await chrome.tabs.setZoom(20, 1.5);
+  await settle();
+  chrome.displays = [{ ...hd, id: fourK.id }, { ...fourK, id: hd.id }];
+  chrome.system.display.onDisplayChanged.emit();
+  await settle();
+  assert.equal(chrome.tab(20).zoom, 1.5);
+  assert.equal(creates, 1);
+  allowed = false;
+  chrome.window(2).left = 100;
+  chrome.windows.onBoundsChanged.emit(chrome.window(2));
+  await settle();
+  assert.equal(chrome.tab(20).zoom, 1.5);
+  allowed = true;
+  open = false;
+  chrome.system.display.onDisplayChanged.emit();
+  await settle();
+  assert.equal(chrome.tab(20).zoom, 1);
+  assert.equal(creates, 2);
 });

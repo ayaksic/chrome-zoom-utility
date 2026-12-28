@@ -14,6 +14,7 @@ main, form {
 main {
   padding: 14px;
   min-width: 216px;
+  max-width: 300px;
 }
 
 h1, p { margin: 0; }

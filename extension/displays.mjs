@@ -32,7 +32,17 @@ export function zoomKey(displayId) {
 export function baselineForDisplay(display, settings) {
   const saved = settings[zoomKey(display.id)];
   if (Number.isFinite(saved) && saved >= 25 && saved <= 500) return saved / 100;
-  // On the original test Mac, Chrome reports the E2726HS as display 2 with a blank name.
-  const isDellHD = /\bE2726HS\b/i.test(display.name) || (!display.name && display.id === "2");
+  const isDellHD = /\bE2726HS\b/i.test(display.name);
   return isDellHD ? 1.25 : 1;
+}
+
+// ScreenDetailed uses the same logical desktop coordinates as Chrome windows.
+// Only use labels that distinguish a single connected screen.
+export function namedDisplays(screens) {
+  const labels = screens.map(screen => screen.label?.trim());
+  return screens.map(({ left, top, width, height, isPrimary }, index) => {
+    const name = labels[index];
+    if (!name || labels.lastIndexOf(name) !== labels.indexOf(name)) return null;
+    return { id: `model:${name}`, name, isPrimary, bounds: { left, top, width, height } };
+  }).filter(Boolean);
 }

@@ -10,12 +10,44 @@ function queue(work) {
   pending = pending.then(work).catch(error => console.warn("Monitor Zoom:", error.message));
 }
 
+// All callers run on the worker queue, including popup requests. Only one
+// offscreen document can exist, and it can outlive a suspended worker.
 async function context() {
-  const [displays, settings] = await Promise.all([
-    chrome.system.display.getInfo(), chrome.storage.local.get(null),
-  ]);
-  return { displays, settings };
+  const settings = await chrome.storage.local.get(null);
+  if (!settings.useMonitorNames) {
+    return { displays: await chrome.system.display.getInfo(), settings };
+  }
+  // The document can disappear between hasDocument and sendMessage.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      if (!(await chrome.offscreen.hasDocument())) {
+        await chrome.offscreen.createDocument({
+          url: "screens.html", reasons: ["MATCH_MEDIA"],
+          justification: "Watch display scaling changes and read monitor names for page zoom.",
+        });
+      }
+      const result = await chrome.runtime.sendMessage("readScreens");
+      if (Array.isArray(result?.displays)) return { ...result, settings };
+    } catch (error) {
+      if (attempt === 1) console.warn("Monitor Zoom:", error.message);
+    }
+  }
+  // Never silently resume applying obsolete numeric preferences.
+  return { displays: [], settings, error: "unavailable" };
 }
+
+chrome.runtime.onMessage.addListener((message, sender, reply) => {
+  if (message === "refreshDisplays") queue(syncAll);
+  if (message !== "displayContext") return;
+  queue(async () => {
+    try {
+      reply(await context());
+    } catch {
+      reply({ error: "unavailable", displays: [] });
+    }
+  });
+  return true;
+});
 
 async function syncTab(tab, display, settings) {
   if (!Number.isInteger(tab.id) || tab.id < 0 || tab.discarded) return;
